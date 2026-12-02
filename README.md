@@ -26,7 +26,7 @@ survival_curve_visualization.py
 sample_survival_curve_output.png
 ```
 `src/baseline_cumulative_hazard_{suffix}.csv`
-* These CSV files contain the **recalibrated** baseline cumulative hazard ($CH_{0}^{*}(t)$) of the compact and complex models, on a monthly grid from time zero up to 120 months (used by default).
+* These CSV files contain the **recalibrated** baseline cumulative hazard ($CH_{0}^{\ast}(t)$) of the compact and complex models, on a monthly grid from time zero up to 120 months (used by default).
 * 95% confidence intervals were generated using bootstrap resampling (n=5000).
 
 `src/baseline_cumulative_hazard_{suffix}_original.csv`
@@ -109,19 +109,27 @@ Missing values may be left blank; XGBoost handles them natively. Numeric codes (
 ## Survival Curve Estimation
 * The HR score is obtained by averaging the relative hazards of the five fold models, where $K=5$ is the number of fold models and $\hat{f}_{i}(x)$ denotes the log relative hazard of the XGBoost regressor trained from each fold.
 
-$$HR(x) = \frac{1}{K}\sum_{i=1}^{K} \exp\left(\hat{f}_{i}(x)\right)$$
+```math
+HR(x) = \frac{1}{K}\sum_{i=1}^{K} \exp\left(\hat{f}_{i}(x)\right)
+```
 
-* **Recalibration.** The original HR scores have a narrow range, so predicted probabilities of the original models hardly differ between patients. The HR score was therefore recalibrated by a Cox regression of the outcome on $\log HR(x)$ in the development (training/validation) set, which gives the recalibration slope $\beta$. The recalibrated baseline cumulative hazard $CH_{0}^{*}(t)$ was then estimated with Breslow's method in the same set.
+* **Recalibration.** The original HR scores have a narrow range, so predicted probabilities of the original models hardly differ between patients. The HR score was therefore recalibrated by a Cox regression of the outcome on $\log HR(x)$ in the development (training/validation) set, which gives the recalibration slope $\beta$. The recalibrated baseline cumulative hazard $CH_{0}^{\ast}(t)$ was then estimated with Breslow's method in the same set.
 
-$$HR^{*}(x) = \exp\left(\beta \cdot \left(\log HR(x) - \overline{\log HR}_{dev}\right)\right)$$
+```math
+HR^{\ast}(x) = \exp\left(\beta \cdot \left(\log HR(x) - \overline{\log HR}_{dev}\right)\right)
+```
 
-$$CH(t|x) = CH_{0}^{*}(t) \cdot HR^{*}(x)$$
+```math
+CH(t|x) = CH_{0}^{\ast}(t) \cdot HR^{\ast}(x)
+```
 
-$$S(t|x) = \exp(-CH(t|x))$$
+```math
+S(t|x) = \exp(-CH(t|x))
+```
 
 * Recalibration is a monotone transformation of the HR score, so it does not change the ranking of patients (C-index and time-dependent AUROC are unchanged).
 * `S(t|x)` is the predicted probability of remaining free of spinal metastasis at `t` months after time zero; `1 - S(t|x)` is the predicted risk.
-* The confidence band reflects the uncertainty of $CH_{0}^{*}(t)$ only (bootstrap, n=5000), not the uncertainty of $\beta$ or of the XGBoost models.
+* The confidence band reflects the uncertainty of $CH_{0}^{\ast}(t)$ only (bootstrap, n=5000), not the uncertainty of $\beta$ or of the XGBoost models.
 * With `--calibration original`, $HR(x)$ and the original baseline cumulative hazard are used instead.
 
 ## Sample Survival Curves
